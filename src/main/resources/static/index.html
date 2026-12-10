@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Todo demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f5f6f8; margin: 0; color: #1f2933; }
+    main { max-width: 480px; margin: 40px auto; padding: 0 16px; }
+    h1 { font-size: 22px; font-weight: 600; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #c3c9d0; border-radius: 6px; }
+    button { padding: 10px 14px; font-size: 15px; border: 0; border-radius: 6px; background: #2f6fed; color: #fff; cursor: pointer; }
+    #error-message { color: #b42318; min-height: 20px; margin: 8px 0; font-size: 14px; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+         background: #fff; padding: 10px 12px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #e1e4e8; }
+    li.done span { text-decoration: line-through; color: #7b8794; }
+    li button.done-button { background: #1a7f4b; padding: 6px 10px; font-size: 14px; }
+    #empty-message { color: #7b8794; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Todo demo</h1>
+
+    <form id="todo-form">
+      <input id="title-input" type="text" placeholder="What needs doing?" aria-label="Todo title" autocomplete="off">
+      <button id="add-button" type="submit">Add</button>
+    </form>
+
+    <p id="error-message" role="alert"></p>
+
+    <ul id="todo-list"></ul>
+    <p id="empty-message">No todos yet.</p>
+  </main>
+
+  <script>
+    const form = document.getElementById('todo-form');
+    const input = document.getElementById('title-input');
+    const errorBox = document.getElementById('error-message');
+    const list = document.getElementById('todo-list');
+    const emptyMessage = document.getElementById('empty-message');
+
+    async function loadTodos() {
+      const response = await fetch('/todos');
+      render(await response.json());
+    }
+
+    function render(todos) {
+      list.innerHTML = '';
+      emptyMessage.style.display = todos.length === 0 ? 'block' : 'none';
+      todos.forEach(todo => {
+        const item = document.createElement('li');
+        item.dataset.testid = 'todo-' + todo.id;
+        if (todo.done) item.classList.add('done');
+
+        const title = document.createElement('span');
+        title.textContent = todo.title;
+        item.appendChild(title);
+
+        if (!todo.done) {
+          const button = document.createElement('button');
+          button.textContent = 'Done';
+          button.className = 'done-button';
+          button.addEventListener('click', () => markDone(todo.id));
+          item.appendChild(button);
+        }
+        list.appendChild(item);
+      });
+    }
+
+    async function markDone(id) {
+      await fetch('/todos/' + id + '/done', { method: 'PUT' });
+      loadTodos();
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      errorBox.textContent = '';
+      const response = await fetch('/todos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value })
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        errorBox.textContent = body.error;
+        return;
+      }
+      input.value = '';
+      loadTodos();
+    });
+
+    loadTodos();
+  </script>
+</body>
+</html>
