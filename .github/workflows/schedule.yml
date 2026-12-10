@@ -1,0 +1,15 @@
+name: Scheduled Workflow
+
+on:
+  schedule:
+    - cron: '*/2 * * * *'
+
+jobs: # <--- JOBS section
+  hello_world: # <--- JOB
+    runs-on: ubuntu-latest
+    steps: # <--- STEPS section
+      - name: Checkout repository code # <--- STEP 1
+        uses: actions/checkout@v4 # <--- ACTION (reusable tool)
+
+      - name: Echo current time # <--- STEP 2
+        run: echo "The current server time is $(date)" # <--- Shell command inside a step
